@@ -1,0 +1,9 @@
+dist/
+.openai/hosting.json
+.env
+.env.*
+node_modules/
+*.sqlite
+*.sqlite3
+*.db
+*.tar.gz

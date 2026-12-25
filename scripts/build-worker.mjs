@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+const html=fs.readFileSync('worker/page.html','utf8');
+const css=fs.readFileSync('worker/style.css','utf8');
+const js=fs.readFileSync('worker/app.js','utf8');
+new vm.Script(js);
+const modules=fs.readdirSync('worker/vendor/QRCode').filter(f=>f.endsWith('.js')).map(f=>JSON.stringify(f.replace(/\.js$/,''))+':function(require,module,exports){\n'+fs.readFileSync(path.join('worker/vendor/QRCode',f),'utf8')+'\n}');
+const bundle='const qrModules={'+modules.join(',')+'};const qrCache={};function qrRequire(name){name=name.replace(/^\\.\\//,"").replace(/\\.js$/,"");if(qrCache[name])return qrCache[name].exports;const m={exports:{}};qrCache[name]=m;qrModules[name](qrRequire,m,m.exports);return m.exports;}\n';
+fs.rmSync('dist',{recursive:true,force:true});for(const d of ['server','.openai','drizzle'])fs.mkdirSync(path.join('dist',d),{recursive:true});
+fs.writeFileSync('dist/server/index.js','const APP_HTML='+JSON.stringify(html)+';\nconst APP_CSS='+JSON.stringify(css)+';\nconst APP_JS='+JSON.stringify(js)+';\n'+bundle+fs.readFileSync('worker/index.js','utf8'));
+fs.copyFileSync(fs.existsSync('.openai/hosting.json')?'.openai/hosting.json':'hosting.example.json','dist/.openai/hosting.json');fs.cpSync('drizzle','dist/drizzle',{recursive:true});
